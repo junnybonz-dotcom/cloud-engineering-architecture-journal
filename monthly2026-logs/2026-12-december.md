@@ -45,3 +45,7 @@
 
 On this day I was preparing and waiting for my exam schedule tho I still hadn't done any self study here
 
+## December 2(Still Preparing)
+
+Still the same I expect an exam schedule on my first day on 2nd semester Freshman Year but no updates
+
