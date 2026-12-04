@@ -49,3 +49,13 @@ On this day I was preparing and waiting for my exam schedule tho I still hadn't 
 
 Still the same I expect an exam schedule on my first day on 2nd semester Freshman Year but no updates
 
+## December 3 (Network Foundations Review)
+
+1. DNS - its an domain name system that lets an IP address translate it into an human-readable name so users dont have to memorize numbers and periods anymore using an AWS key services Route 53.
+2. TCP vs UDP - Transmission Control Protocol is an reliable connection its used for delivery if the packet is lost it would try again, the speed is slower because it used for API or websites(HTTP/HTTPS)
+User Datagram Protocol is an fast connection for delivery if the packet is lost it would be gone forever, the speed is faster because its used in Live-Stream and Video Calls.
+3. IP Address and Ports - IP Address is an unique Adress of the computer and ports is the traffic finder like for HTTP is 443 or SSH 22 
+4. Routing and default gateways - Routing is to go to other local network and the default gateways is how to find that location if not specifically giving he route direction of that location.
+5. HTTP and HTTPS - HTTP is combine the TCP it is used for website for delivery but its risky because that delivery came in plain text and HTTPS is combine the TLS that plain text is encrypted so no hackers can read it.
+
+(THIS IS MY OWN WORDS NO AI)
