@@ -59,3 +59,61 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 5. HTTP and HTTPS - HTTP is combine the TCP it is used for website for delivery but its risky because that delivery came in plain text and HTTPS is combine the TLS that plain text is encrypted so no hackers can read it.
 
 (THIS IS MY OWN WORDS NO AI)
+
+## December 4 (Linux Independence Review)
+
+1. Mission 1 - Linux permission:
+  - "r"(4) is for Read only the user ONLY VIEW
+  - "w"(2) is for Write users can modify files
+  - "x"(1) is for execute users can run the program
+ 
+ chmod and chown are different thing chown is for the owner changer and the chmod if for the premission iamgine I the permission is set to 700 it means only the owner can do anything and not the groups and the others
+
+ * THIS STUDY IS TO LET ME TO PROTECT AN CONFIGURATION FILE, SENSITIVE KEYS, OR APPILICATION SCRIPTS ON A FILE.
+
+2. Mission 2 - Linux Process:
+ - ps aux - This lets me see which process are running or not running
+ - top - Lets me monitor system activity 
+ - jobs - Lets me check my background jobs (This is)
+
+ * IMAGINE MY CAPSTONES HAS STOP WORKING I CAN JUST INVESTIGATE WHETHER THE CPU HAS CONSUME TOO MUCH, SEE THE RUNNING ACTIVITIES OR JUST STOPPED.
+
+3. Mission 3 - Bash scripting
+ - I want an bash script that gives me the disk usage and the memory without manually writing commands everytime
+
+ #!/usr/bin/env bash - Lets me runs the script using bash
+ 
+ set -euo pipefail - Strictly handles error
+
+ echo "=====SYSTEM REPORT====="
+
+ echo ""
+ echo "Total disk usage:"
+ df -h /
+
+ echo ""
+ echo "Total memory usage:"
+ free -h
+
+ echo "=====TASK COMPLETED====="
+
+ 1. Save it ctrl + O, Enter, ctrl + X
+ 2. MAKE IT EXECUTABLE = chmod +x hello.sh
+ 3. run it = ./hello.sh
+
+ * THIS STUDY IS TOO LET THE BASIC TASK GETS COMPLETED AUTOMATICALLY WITHOUT MANUALLY DOING IT  
+
+4. Mission 4 - Secure Shell and Sytem Services
+ - SSH is used to connect an remote terminal 
+ FROM CLIENT(COMPUTER) TO AN REMOTE SERVER WITH THE TUNNEL CONTAINING DATA IS ENCRYPTED
+
+ - Typical Connection Format = ssh username@server.address
+ - PRIVATE CONNECTION FORMAT = ssh -i keysomething.pm username@server.address
+
+ 1. What is a system servies? = Some programs like cron,ssh,docker or network troubleshooting needs to run without manually launching them Ubuntu commonly uses systemd to manage system
+
+ - Check Docker servies: systemctl status dockler --no-pager
+ - List running units: systemctl list-units --type=service --state=running 
+
+ * When an Docker service failed in EC2 instance knowing how to diagonse with journalctl and systemctl might solve the issue
+
