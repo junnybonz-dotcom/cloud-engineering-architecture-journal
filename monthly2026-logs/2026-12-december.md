@@ -117,3 +117,119 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 
  * When an Docker service failed in EC2 instance knowing how to diagonse with journalctl and systemctl might solve the issue
 
+## December 5 (Monitoring Fundementals Review)
+
+1. Mission 1 - Understanding Logs
+
+ * Imagine when Im the manager of an resturant and something is wrong with the order. I will investigate the digital order history and find the issue, logs are like records.
+
+ - FOR EXAMPLE MY CAPSTONE IN EC2 HAS A RECORD OF:
+ - - INFO API requests successfuly
+ - - WARNING API requests is slow and a bum
+ - - ERROR API requests timeout
+
+ **LOGS** are basically record like an history book
+
+ - HOW DO I INVESTIGATE IN EC2?
+ - -  if necessary use **cat app.log(app.log is like the information)** to display all report
+ - -  display the last or first entries used both **tail -n 5 app.log or head -n 5 app.log** 
+ - -  display only the MATCHES TEXT used **grep -i "ERROR" app.log** or you can use both WARNING AND ERROR **grep -Ei "WARNING|ERROR" app.log** and you can count how many errors! **grep -ic "ERROR" app.log**
+
+ * THIS IS ABSOLUTELY RELEVANT FOR CLOUD ENGINEERS BECAUSE WHEN SOMETHING GOES WRONG ENGINEERS GO TO THE LOGS TO FIND THE ISSUE.
+
+2. Mission 2 - Understanding Metrics
+
+ * Previously on the resturant theres something wrong with the order I check the activities records and then found an ERROR on the logs and now I check the metrics meaning the machines or virtual performance, the numerical measurements shows that the machine CPU has been processing power too much, RAM used too much memory, Disk used too much storage, Network Traffic the amount of data transfer from phone from a person from home to the machine order and Uptime how long does order to finally get sent to the machine.
+
+ - Some important system metrics:
+ - - Metric	| What it measures
+ - - CPU usage |	How much processing power is being used
+ - - Memory usage |	How much RAM is occupied
+ - - Disk usage |	How much storage is occupied
+ - - Network traffic |	How much data is being transmitted 
+ - - Uptime |	How long a system has been running
+
+ - Practice on my Ubuntu machine:
+ - - Check the memory: **free -h**
+ - - Check the disk: **df -h**
+ - - Check the process: **ps aux**
+ - - Check the uptime: **uptime**
+ - - Check the listing ports: **ss -tulpn**
+ - - Check the monitoring activities: **top**
+ - - Check the processes using the most CPU: **ps -eo pid,comm,%cpu,%mem --sort=%cpu | head -6**
+
+ * THIS IS ABSOLUTELY IMPORTANT FOR CLOUD ENMGINEERS BECAUSE THEY BE ABLE TO SEE THE NUMERIC MEASUREMNTS OF THESE COMPONENTS?????
+
+3. Mission 3 - Understanding Alerts
+
+ * NOW THIS ISNT RELATED TO THE 2 MISSION BUT IMAGINE THERES AN FIRE ALERT IN THE KITCHEN YOU GO THE KITCHEN AND THERE IS AN EXPECTED FIRE WHAT ALERT DOES IS TO NOTIFY YOU IF SOMETHING IS PREDEFINED IS GONNA HAPPEND.
+
+ - Now Lets create an simple alert bash script connecting on app.log this meant the new alert bash script will summarize in the app.log data if there is any error here is the code:
+
+ **#!/usr/bin/env bash** (THIS MAKES THE BASH SCRIPT EXECUTABLE)
+
+ **set -euo pipefail** (THIS HANDLES STRICT ERROR HANDLING)
+
+ **LOG_FILE="${1:-app.log}"** (THIS IS AN CONSTANT THAT CONNECTS TO THE app.log)
+
+ **if [[ ! -f "$LOG_FILE" ]]; then** (WHAT THIS DOES IT CHECKS WHETHER THE app.log FILE EXISTS OR NOT)
+  **echo "ERROR: Log file not found"**
+  **exit 2**
+ **fi**  
+
+ **ERROR_COUNT=$(grep -ic "ERROR" "$LOG_FILE" || true)** (THIS TO COUNT HOW MUCH ERRORS IN THE app.log)
+
+ **if (( ERROR_COUNT > 0)); then** (SAME AS THE if/else FUNCTION)
+  **echo "ALERT: Found $ERROR_COUNT error entries!"**
+  **exit 1**
+ **fi**
+
+ **echo "OK: no errors found** (IF THERE IS NO ERRORS AT ALL THE ERROR HANDLING WILL BE IGNORED)
+
+ * THIS IS JUST AN DEMONSTRATION REAL MONITORING IS HANDLED CAREFULLY
+
+4. Mission 4 — Troubleshooting Application Failures
+
+ This is one of the most important skills for a Cloud/DevOps engineer.
+
+ Imagine this scenario:
+ Weather Logger
+ Problem detected
+
+ No new weather readings
+ Your application was supposed to retrieve weather information, but the database hasn't received a new record.
+ How do we investigate?
+
+ Follow this order:
+ 1. Check application logs
+   **tail -n 20 app.log**
+   
+   Look for errors, timeouts and warnings.
+ 2. Check whether the process is running
+   **ps aux**
+   
+   Look for your application process.
+ 3. Check listening ports
+   **ss -tuln**
+   
+   Check whether the expected service is listening.
+ 4. Check system resources
+   **free -h**
+   **df -h**
+   
+   Investigate memory and storage problems.
+ 5. Check network connectivity
+   **getent hosts api.open-meteo.com**
+   
+   Check whether DNS can resolve the API hostname.
+ 6. Verify the application recovered
+   
+   Look for a successful API request and confirm new records are being stored.
+ The important lesson: don't randomly restart everything. Gather evidence, identify the likely cause, make a controlled fix, then verify recovery.
+ Real Cloud Engineering connection
+ Our upcoming roadmap actually includes a more advanced version of today's exercise.
+
+ The plan is to create a healthcheck.py for Weather Logger that checks the newest SQLite reading and sends a Discord notification when that reading is older than two hours. It will eventually run through cron.
+
+ That's a real application monitoring workflow.
+
