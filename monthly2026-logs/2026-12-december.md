@@ -233,3 +233,10 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 
  That's a real application monitoring workflow.
 
+## December 6 (REST DAY)
+
+ Snore MIMIMIMIMIMI
+ 
+  
+
+
