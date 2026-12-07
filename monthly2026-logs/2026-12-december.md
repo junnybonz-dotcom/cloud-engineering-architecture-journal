@@ -236,7 +236,68 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 ## December 6 (REST DAY)
 
  Snore MIMIMIMIMIMI
+
+## December 7 (First Containers)
+
+**Mission 1 - First Containers**
  
+ 1. Understand the containers first:
+
+  - Imagine I want to ship a container overseas but digitally first we use the nginx a web server **Image/Package** It means the **Image** contains the code, environemnt, libraries and dependencies.
   
+  - Docker creates an container use a running copy of the Package and docker uses the image to create an isolated enviroment where the application runs.
 
+  - Now nginx the web server is running inside the application.
 
+  - Now Users can access the webpage.
+  
+  * REMINDER: An image(blueprint) can create multiple containers like a blueprint that can be used to build multiple houses 
+
+ 2. Connect To Your Instance
+  
+  * I open my terminal and ssh into my cloud instances using ssh commands 
+  - **hostname** (THIS TELLS THE IP)
+  - **docker --version** (IDENTIFY WHAT VERSION)
+  - **docker info** (If its say "permission denied" try **sudo docker info** to retry the commands)
+
+ 3. Run Your First Container (CORE)
+  
+  RUN:
+   docker run hello-world
+
+  What is happening? 
+   - Docker checks whether "hello-world" image is available locally 
+   - If it isnt; Docker downloads it froma registry
+   - Docker creates an container and runs from that image
+   - The containers prints success and exits.
+
+  * **WHAT THIS PROVES?**: IT PROVES THAT DOCKER CAN SUCCESSFULLY RUN A CONTAINER FROM MY INSTANCES.
+
+ 4. LAUNCH AN ACTUAL WEB SERVER (CORE)
+
+  EXECUTE:
+   **docker run -d -p 8080:80 --name web nginx** or **sudo docker run -d -p 8080:80 --name nginx**
+
+   **docker run** | Creates and start a container
+   **-d** | This runs in the background
+   **-p 8080:80** | Map instance port 8080 to a container port 80 
+   **--name web** | Names it "web"
+   **nginx** | Use the nginx image
+
+   My Cloud Instance **8080** (local host) forward to Nginx container port **80**
+
+  * WHEN SOMETHING CONNECTS TO PORT 8080 ON THE CLOUD INSTANCE. DOCKER FORWARDS THAT TRAFFIC PORT 80 TO A NGINX CONTAINER.
+ 
+ 5. TEST THE WEB SERVER
+
+  RUN:
+   **curl localhost:8080**
+
+   if an HTML shows up IT WORKS!!
+
+  Check the running container:
+   **docker ps** 
+
+  * ALSO "localhost" means the cloud instance itself  
+
+  
