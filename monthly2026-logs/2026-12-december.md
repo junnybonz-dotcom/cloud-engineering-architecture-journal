@@ -300,4 +300,107 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 
   * ALSO "localhost" means the cloud instance itself  
 
+## December 8 (Inside Of The Container)
+
+**Mission 2 - Look inside a container**
+
+ 1. Analogy: My Container is a small apartment.
   
+  * Yesterday I create a container named web
+  - **docker logs**: It lets you read the acitivity outisde of the apartment
+  - **docker exec**  Lets you enter the apartment
+  - **ls** Lets you see inside the room
+  - **docker inspect** Lets you inspect the techinical blueprint
+
+ 2. Check Whether The Container is Running.
+
+  * Connect it to my cloud instance run:
+   **docker ps** or **sudo docker ps**
+  - Find the container name "web"
+  - Check if the status is running.
+  - If it isnt running but still exists: **sudo docker start web**
+
+ 3. Read the container logs.
+   RUN:
+   **sudo docker logs web**
+   **Logs are an recorded event in the application. It help engineers to identify the problem and check the application. For nginx I might see a HTTP request or a startup mesasges**
+
+   * FOR EXAMPLE I WANT THE HTML STRUCTURE FROM NGINX I USED THE **curl localhost:8080** COMMAND TO CHECK WHETHER THE **sudo docker logs web** RECORDS THAT GET REQUEST FROM NGINX. (it works)
+   * THE MOST IMPORTANT THING IS TO KNOW WHAT LOGS ARE USED FOR.
+
+ 4. Enter the container.
+  
+   * Enter in the shell inside the running Nginx container:
+    **sudo docker exec -it web sh**
+   - I am no longer in the Ubuntu instance I am in the nginx container and I am executing commands in the container.
+
+   * Explore the nginx files:
+    **ls /usr/share/nginx/html**
+   - This lets me see the Nginx content: **index.html or 50x.html**
+
+   * Now Inspect or Display the HTML file:
+    **cat /usr/share/nginx/html/index.html**
+   - I would see the HTML default page contents
+
+   * Identify the container's operating system:
+    **cat /etc/os-release**
+   - This lets me see the Docker environemnt filesystem   
+  
+   * **IMPORTANT: DOCKER CONTAINER HAS ITS OWN ISOLATED FILESYSTEM AND PROCESS ENVIRONMENT; BUT ITS STILL CONNECTED TO THE LINUX KERNEL**
+
+   * Exit the container:
+    **exit**
+
+ 5. Inspect the container configuration.   
+   RUN: 
+    **sudo docker inspect web | head -40**
+
+    * THIS DESPLAYS THE BIGGINING OF THE JSON CONFIGURATION DATA
+    I MIGHT SEE THE:
+    - ID
+    - CREATION DATE
+    - STATUS
+    - NAME
+    - ETC.
+     
+    - BUT THE INSPECT COMMAND IS QUITE LONG SO MAKE THE COMMAND SPECIFC EXAMPLE:
+     **sudo docker inspect --format '{{json .NetworkSettings.Ports}}' web**
+    - OUTPUT: 
+     **{"80/tcp":[{"HostIp":"0.0.0.0","HostPort":"8080"},{"HostIp":"::","HostPort":"8080"}]}**
+    -  THIS SHOWS PORT 80 IS CONNECTED ON NGINX CONTAINER
+
+   Field	Meaning"
+   80/tcp |	Port 80 inside the container 
+   HostIp |	Host interface Docker publishes on
+   HostPort |	Port 8080 on your instance  
+
+ 6. Linux sidebar — inspect listening ports.
+  RUN:
+   **ss -tulpn**
+
+   Here's what the flags mean:
+   Flag	 Meaning
+   **-t**	TCP sockets
+   **-u**	UDP sockets
+   **-l**	Listening sockets
+   **-p**	Process information
+   **-n**	Numeric addresses and ports
+
+   * You're checking which network sockets are listening on your cloud instance.
+
+   * Don't be concerned if Docker's port mapping doesn't appear as a normal listening process on every Docker configuration. The command is still useful for inspecting host networking.
+
+ 7. Why this matters in cloud engineering
+ * Imagine you're responsible for a production web application running inside a container on an AWS instance.
+
+ * A user reports that the website isn't working.
+
+ An engineer might investigate in this order:
+ 1. **docker ps** — Is the container running?
+ 2. **docker logs web** — Are there application errors?
+ 3. **docker exec** — Can we inspect the running environment?
+ 4. **docker inspect** — Is the container configured correctly?
+ 5. **ss -tulpn** — What ports are listening on the host?
+ This is the beginning of container troubleshooting.  
+
+ ## December 9 
