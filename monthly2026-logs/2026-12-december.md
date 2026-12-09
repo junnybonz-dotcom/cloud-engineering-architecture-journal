@@ -263,7 +263,7 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
  3. Run Your First Container (CORE)
   
   RUN:
-   docker run hello-world
+   **docker run hello-world**
 
   What is happening? 
    - Docker checks whether "hello-world" image is available locally 
@@ -390,17 +390,113 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 
    * Don't be concerned if Docker's port mapping doesn't appear as a normal listening process on every Docker configuration. The command is still useful for inspecting host networking.
 
- 7. Why this matters in cloud engineering
- * Imagine you're responsible for a production web application running inside a container on an AWS instance.
+   7. Why this matters in cloud engineering
+   * Imagine you're responsible for a production web application running inside a container on an AWS instance.
 
- * A user reports that the website isn't working.
+   * A user reports that the website isn't working.
 
- An engineer might investigate in this order:
- 1. **docker ps** — Is the container running?
- 2. **docker logs web** — Are there application errors?
- 3. **docker exec** — Can we inspect the running environment?
- 4. **docker inspect** — Is the container configured correctly?
- 5. **ss -tulpn** — What ports are listening on the host?
- This is the beginning of container troubleshooting.  
+   An engineer might investigate in this order:
+   1. **docker ps** — Is the container running?
+   2. **docker logs web** — Are there application errors?
+   3. **docker exec** — Can we inspect the running environment?
+   4. **docker inspect** — Is the container configured correctly?
+   5. **ss -tulpn** — What ports are listening on the host?
+   This is the beginning of container troubleshooting.   
 
- ## December 9 
+## December 9 (Container Life Cycle)
+
+**Mission 3 - Stop, Remove, Repeat**
+ 
+ 1. Understand the concept.
+   * Think of the docker container as an temporary workplace
+
+   1. **Stop** - is when the application stop running but the container still exists.
+   2. **Remove** - Is when the container is deleted.
+   3. **Repeat** - The Reusable blueprint remains available.
+
+   - Here is an important distinction:
+    - Docker Image: Reusable template - stays on my machine
+    - Docker Container: Created from Image can be stopped,removed and started.
+
+ 2. Stop your nginx container.
+   * First stop it:
+    **sudo docker stop web**
+   - This stops the running application inside in the container.
+
+   * Now inspect all containers including the stopped ones:
+    **sudo docker ps -a**
+   - Output:
+                                         STATUS                        NAMES
+                                        Exited (0)                     web
+                                        Exited (0) 2 days ago                
+                                        Exited (0) 13 days ago                
+   - You should see the "Exited (0):
+    **Important: -a in for inspecting the container list all the container including the stopped ones.**
+
+  3. Remove the nginx container.
+   * Remove it:
+    **sudo docker rm web**
+
+   * Inspect again use the same command:
+    **sudo docker ps -a**
+   - Output:
+            STATUS                   PORTS     NAMES
+         Exited (0) 2 days ago             
+         Exited (0) 13 days ago             
+   **IMPORTANT: WE REMOVE THE CONTAINER NOT THE NGINX IMAGE**
+
+   * Lets check what images remain:
+    **sudo docker images**
+   - Output:
+    IMAGE               
+    hello-world:latest      
+    nginx:alpine                
+    nginx:latest         
+   **IMPORATANT: REMOVING THE CONTAINER DOES NOT AUTOMATICALLY DELETE THE IMAGE**
+
+  4. Run Python Inside Docker.   
+   * Now for something different we use an Python image this time.
+     - Run:
+      **sudo docker run -it --rm python:3.12-slim python**
+
+      * Lets Break it down:
+      Part	| Meaning
+      **docker run** |	Create and start a container
+     **-it** |	Interactive terminal
+     **--rm**	 | Automatically remove the container when it exits
+     **python:3.12-slim** |	Python 3.12 slim image
+     **python**	| Start the Python interpreter
+
+   * Run the first python command inside of the container.
+     - In the ">>>" type:
+      **print("Hello from the docker python container)**
+     Output:
+      **Hello from the docker python container**
+     - Kill it.
+      **exit()**
+     - This means im running an python command inside an isolated docker container.
+
+   * Verify if its there:
+    **sudo docker ps -a**
+    - the web isnt here but the image is this there:
+    **sudo docker images**
+
+  5. Cloud engineering connection.
+  Why does this matter?
+
+  Imagine a company deploys a Python application using Docker.
+
+  During development, engineers might create temporary containers to run scripts, test dependencies, or execute automated tests.
+
+  Once testing is complete, those temporary containers can be removed automatically using --rm.
+
+  That is useful because it helps keep cloud environments organized and reduces leftover containers.
+
+  You'll see this concept again when we study:
+  - Dockerized Python applications.
+  - Automated testing with GitHub Actions.
+  - Container deployment on cloud infrastructure.
+  - Kubernetes workloads and temporary jobs.
+  Today's Python container is a small example of running an application without having to manually configure its environment on the host.     
+
+## December 10 (Ports vs AWS Security Groups)       
