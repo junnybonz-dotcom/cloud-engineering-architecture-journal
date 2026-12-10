@@ -499,4 +499,86 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
   - Kubernetes workloads and temporary jobs.
   Today's Python container is a small example of running an application without having to manually configure its environment on the host.     
 
-## December 10 (Ports vs AWS Security Groups)       
+## December 10 (Ports vs AWS Security Groups)
+
+**Mission 4 - Ports vs AWS Security Groups**
+
+ 1. Understand the concept first.
+   * Imagine my EC2 instance is the apartment building. Inside that building, Docker runs nginx in an apartment.
+     1. Nginx listens **port 80** inside the container.
+     2. Docker creates a doorway from the EC2 instance **port 8081** to the container.
+     3. AWS Security Groups acts like the security guard.
+
+   * Example:
+     My Laptop (The visitor) to
+     AWS Security group (inbound traffic rule) = Is TCP port 8081 has a permission to enter to
+     EC2 instance - port 8081 (Docker host port) to
+     Nginx container port 80 (The web server)
+
+  2. Launch Nginx on port 8081.
+    * Firstly check the existing container:
+     **sudo docker ps -a**
+
+    * Launch the instance:
+     **sudo docker run -d -p 8081:80 --name web-8081 nginx**
+
+    * Lets understand each line:
+     **docker run** = Creates and run a container.
+     **-d** = Runs in the background.
+     **-p 8081:80** = Maps the cloud instance port 8081 to nginx port 80.
+     **--name web-8081** = Names the container web-8081.
+     **nginx** = Use the nginx image.
+
+  3. Test the web server locally:
+    * Run:
+     **curl localhost:8081**
+     - If it outputs and HTML structure from the nginx welcome page its working.
+
+    * Check the container:
+     **sudo docker ps**
+     - You should see: **PORTS: 8081->80**
+     - This means the Docker published an port 8081 and forwards traffic towards to port 80
+
+     **IMPORTANT DISCOVERY: WHY THE NGINX SERVER IS WORKING LOCALLY EVEN THOUGH I HAVENT CHANGE THE AWS SECURITY GROUP? WHY? ITS BECAUSE THE LOCALHOST IS THE EC2 INSTANCE ITSELF NOT THE INCOMING TRAFFIC FROM THE INTERNET TO THE LAPTOP**
+
+  4. Inspect my AWS Security group.
+   * Follow these steps:
+   1. Open EC2.
+   2. Go to Instances.
+   3. Select the EC2 instance where Docker is running.
+   4. Open its Security tab.
+   5. Find the Security groups section.
+   6. Click the security group attached to your instance.
+   7. Examine its Inbound rules.
+   - Look for a rule similar to:
+   Type	Protocol	Port range	Source
+   Custom TCP	TCP	8081	Your allowed source
+
+   * What are you looking for?
+    - Check whether an inbound rule permits TCP traffic on port 8081.
+
+    - The usual default security group setup does not automatically allow arbitrary inbound web ports. But inspect your actual configuration rather than assuming.
+
+  6. How this connects to real cloud engineering
+   * Picture a company deploying an application to an AWS EC2 instance.
+
+   - The developer successfully runs:
+     **sudo docker run -d -p 8081:80 nginx**
+
+
+   * But customers still cannot access the website.
+
+   * A common troubleshooting mistake is assuming Docker is broken.
+
+   Layer |	Question
+   Application |	Is Nginx running?
+   Container |	Is the container healthy and running?
+   Docker networking |	Is port 8081 mapped to port 80?
+   AWS networking |	Does the security group permit inbound traffic?
+   Internet connectivity |	Is the instance publicly reachable?
+
+   This is called **layered troubleshooting.**
+
+   You'll encounter this repeatedly when deploying applications to AWS, configuring load balancers, and eventually learning Kubernetes networking.  
+  
+## December 11 (Clean Up and Write it Down)
