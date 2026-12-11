@@ -582,3 +582,93 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
    You'll encounter this repeatedly when deploying applications to AWS, configuring load balancers, and eventually learning Kubernetes networking.  
   
 ## December 11 (Clean Up and Write it Down)
+
+**Mission 5 - Clean up and write it down**
+ 1. Understand Docker Cleanup.
+   
+   * Imagine my cloud server as a storage room.
+   * Everytime I create an container,build applications and download images. Docker uses server storage.
+   * Some resources are still needed but some leftovers are still there.
+   **IMPORTANT DISTINCTION: IMAGES ARE TEMPLATES USED FOR CONTAINERS, REMOVING A STOPPED CONTAINER DOES NOT AUTOMATICALLY REMOVE THE IMAGE, AND CONTAINERS CAN BE STOPPED OR RUN.**
+
+ 2. Inspect all cotnainers. 
+  RUN:
+   **sudo docker ps -a** - the same but include the stopped ones.
+   **sudo docker ps** - list running containers
+
+ 3. Inspect Docker storage.
+  RUN:
+   **sudo docker system df**
+  EXAMPLE OUTPUT: TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+                 Images          3         1         200MB     100MB
+                 Containers      2         1         1MB       1MB
+                 Local Volumes   0         0         0B        0B
+                 Build Cache     0         0         0B        0B
+
+                 * Understand the columns:
+                 Column	Meaning
+                 TYPE	Resource category
+                 TOTAL	Number of resources
+                 ACTIVE	Resources currently in use
+                 SIZE	Storage consumed
+                 RECLAIMABLE	Estimated storage that can be reclaimed
+   * Cloud connection: Disk usage matters because cloud instances have finite storage. Unnecessary resources can   eventually contribute to storage pressure.
+
+  4. Remove stopped containers
+   CORE TASK ★ · Review before deleting
+   Now we can clean up stopped containers.
+
+   First, check again:
+   docker ps -a
+
+
+   Make sure there are no stopped containers you need to keep.
+
+   Our web-8081 container should remain running. The hello-world container from your first exercise may be stopped and disposable.
+
+   Now run:
+   docker container prune
+
+
+   Docker will ask for confirmation.
+
+   You'll see a prompt similar to:
+   WARNING! This will remove all stopped containers.
+   Are you sure you want to continue? [y/N]
+
+
+   Only type y if you've reviewed the list and are comfortable deleting every stopped container.
+
+   What this command does:
+   - Removes stopped containers.
+   - Keeps running containers. 
+   - Does not remove Docker images.
+   - Does not remove volumes.
+   Avoid docker system prune today. That's a broader cleanup command, and we don't need it for this mission.
+
+   Verify the result:
+   docker ps -a
+
+
+   And inspect storage again:
+   docker system df
+
+
+   Compare the output with your earlier result. 
+
+ 7. Why this matters in cloud engineering
+  Imagine you're managing an EC2 instance running several applications.
+
+  Over time, unused containers accumulate. Images occupy storage. Build caches can also grow.
+
+   An engineer needs to understand:
+   1. What resources exist?
+   2. Which resources are active?
+   3. Which resources are safe to remove?
+   4. How much storage can be recovered?
+   5. How do we document the cleanup?
+   This is basic infrastructure maintenance.
+
+   Eventually, similar resource-management principles will appear in Docker image optimization, CI/CD pipelines, and Kubernetes cluster management.  
+                 
+## December 12                  
