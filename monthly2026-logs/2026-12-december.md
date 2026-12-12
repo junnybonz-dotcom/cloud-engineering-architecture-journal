@@ -39,7 +39,7 @@
 - **Broken `COPY` Paths During Builds:** Purposefully triggered build failures to learn how Docker reads context; fixed path errors by verifying relative paths from the build root and adding `.dockerignore`.
 - **Published Port Still Unreachable:** Mapped `-p 8080:80` on the container, but external requests timed out. Traced it back to the AWS Security Group blocking port 8080—confirming that Docker port publishing only opens the host door, not the cloud firewall.
 
-# Everday Documentation and my learning progress
+# Week 0: Freshman 2nd Year Preparation.
 
 ## December 1(Preparing)
 
@@ -236,6 +236,9 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 ## December 6 (REST DAY)
 
  Snore MIMIMIMIMIMI
+
+# Week 1: Boxes that run anywhere.
+*Analogy: a container is a shipping container for your app: same box, same contents, on any ship. The image is the blueprint; the container is the running box.*
 
 ## December 7 (First Containers)
 
