@@ -619,7 +619,7 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
    Now we can clean up stopped containers.
 
    First, check again:
-   docker ps -a
+   **docker ps -a**
 
 
    Make sure there are no stopped containers you need to keep.
@@ -671,4 +671,130 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 
    Eventually, similar resource-management principles will appear in Docker image optimization, CI/CD pipelines, and Kubernetes cluster management.  
                  
-## December 12                  
+## December 12 (Run your own script in a container.)                 
+
+**Mission 6 -  Run your own script in a container**
+
+ 1. Understand the concept.
+  * Imagine my Log scanner capstone is like a new phone,  I wanted to download apps so I manually go to the play store and download some.
+  * Now for Docker, I used Docker to clone the HTTPS code and is ready-made python environment inside of the container so that means I dont have to manually execute the script python
+  * What this correlates? It just means my new phone already has apps downlaoded without manually downloading it myself.
+
+  **Today's Architecture:**
+   - EC2 instance (Log Scanner Capstone stays here) -> bind mount(means make the project files accessible inside that container) -> Docker container (already installed python and its reads mounted the project and then execute the scanner.py)
+
+ 2. Find the Log Scanner inside on EC2.
+  * List all the files and directory:
+   **pwd && ls -la**
+   - If it isnt there:
+   **git clone THE_REPOSITORY_URL** this means the code HTTPS
+
+  * Check again if its there:
+    **pwd && ls -la**
+   - If its there change the actual directory:
+    **cd ~/log-scanner-capstone**
+   - The very important thing is to verify the scanner.py is inside the directory.
+
+  * Test if the scanner.py is there:
+   **test -f scanner.py && echo "scanner.py found"**
+   - If success:
+    **scapper.py found**
+
+ 3. Run Log Scanner Inside Docker.
+  * RUN:
+   **sudo docker run --rm -v "$PWD:/work" -w /work python:3.12-slim python scanner.py -p ERROR logs**
+   - Understand Each commands:
+    1. **sudo docker run** - Create and start container.
+    2. **--rm** - Removes container if exits.
+    3. **-v "$PWD:/work** - Mounts my project directory into /work.
+    4. **-w /work** - Sets /work as an containers directory.
+    5. **python:3.12-slim** - Provides the python 3.12 environment.
+    6. **python scanner.py** - Runs the logscanner script.
+    7. **-p ERROR** -  Searches the word ERROR.
+    8. **logs** - Search inside the logs directory.
+
+    **The most important is: -v**
+    - Because it connects the ec2 instance directory into the a directory inside a container.
+    EC2 instance                  Docker container
+      $PWD          ──────────────>  /work   
+    The container can read your project's scanner.py and logs directory through that mount.
+
+    * The first run may download the Python image.
+
+     - Your script should then execute using Python inside Docker.
+
+     - The output depends on the actual contents of your logs directory and your script's implementation.
+
+     - A successful run should execute without a Python traceback. It may display matching error entries or report that no matches were found.
+
+     - If you get an error, don't immediately change the code. Read the error first. We'll use it to understand what's wrong.      
+
+  4. Now let's intentionally create a path mistake.
+
+   * Why? Because engineers need to understand errors, not just successful commands.
+
+   * We'll mount an empty temporary directory instead of your Log Scanner project.
+
+   * Run these commands in your SSH terminal:
+     **wrong_dir="$(mktemp -d)"**
+
+     **docker run --rm -v "$wrong_dir:/work" -w /work python:3.12-slim python scanner.py logs ERROR**
+
+     **rmdir "$wrong_dir"**
+
+
+     - You should receive an error resembling:
+     python: can't open file '/work/scanner.py':
+     [Errno 2] No such file or directory
+
+
+     The exact wording can vary.
+     Why did it fail?
+     Because our container is looking for:
+     /work/scanner.py
+
+
+     But we mounted an empty directory.
+
+     Our actual project files are somewhere else.
+
+     We intentionally mounted the wrong location.
+
+     This demonstrates an important lesson:
+
+     A working Python environment does not guarantee that your application files are available inside the container.
+
+  5. Verify that Docker cleaned up the temporary container
+   * Run:
+    **docker ps -a**
+
+  * Then:
+    **docker images**
+
+  * You should observe:
+   - No leftover container from today's --rm executions.
+   - The python:3.12-slim image should remain available.
+  * This is the behavior we studied on December 9!
+
+  * The container is temporary, but the image remains reusable.    
+
+  6. Real cloud engineering connection
+  * What did we actually accomplish?
+
+  * We used Docker as a portable runtime environment for an existing Python application.
+
+  * This is a common pattern in cloud engineering:
+   - **What we practiced** |	**Where it becomes useful**
+    1. Python image	| Standardized runtime environments
+    2. Bind mount |	Sharing files between host and container
+    3. Working directory |	Running applications from the correct location
+    4. --rm | Temporary execution environments
+    5. Reading errors | Troubleshooting deployments
+
+  * Later, we'll build on this when we learn how to create our own Docker images using Dockerfiles.
+
+  * That will let us package applications into reproducible images rather than mounting the source directory each time.
+
+  * But today, you learned the underlying concept first. That's important.
+
+## December 13  
