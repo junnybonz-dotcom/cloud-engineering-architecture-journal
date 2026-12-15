@@ -802,7 +802,8 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 
 ## December 13 (Rest Day)
 
-# Week 2: Recipe Cards Dockerfiles)
+# Week 2: Recipe Cards Dockerfiles
+*Analogy: a Dockerfile is a recipe card. Each line is a step, and Docker remembers finished steps so rebuilds are fast (the layer cache).*
 
 ## December 14 (First Dockerfile)
 
@@ -916,23 +917,23 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 
  6. *Troubleshooting corner.*
    * Here are common issues you might encounter.
-   Error	Possible cause
-   Dockerfile: no such file	You're building from the wrong directory or named the file incorrectly
-   COPY failed	Docker cannot find scanner.py in the build context
-   scanner.py not found	The image or command points to the wrong location
-   logs not found	Your host directory or mount destination is incorrect
-   permission denied	Docker socket or file permissions need investigation
+   `Error`	`Possible cause`
+   `Dockerfile: no such file` |	You're building from the wrong directory or named the file incorrectly
+   `COPY failed` |	Docker cannot find scanner.py in the build context
+   `scanner.py not found` |	The image or command points to the wrong location
+   `logs not found` |	Your host directory or mount destination is incorrect
+   `permission denied` |	Docker socket or file permissions need investigation
    On an EC2 terminal, if Docker reports permission denied, retry the Docker command with sudo.
 
-   For example:
-   sudo docker build -t log-scanner .
+   * For example:
+    **sudo docker build -t log-scanner .**
 
 
-   And:
-   sudo docker run --rm -v "$PWD/logs:/app/logs" log-scanner
+   * And:
+    **sudo docker run --rm -v "$PWD/logs:/app/logs" log-scanner**
 
 
-   Don't randomly modify permissions. Read the error first.
+   * Don't randomly modify permissions. Read the error first.
 
  7. *Cloud engineering connection.*
    * Why are Dockerfiles important?
@@ -952,4 +953,99 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 
    * That's one of the reasons we're learning Dockerfiles before GitHub Actions.
 
-## December 15    
+## December 15 (CMD vs ENTRYPOINT)
+
+**Mission 8 - CMD vs ENTRYPOINT**
+ 
+  1. *Understand the analogy.*
+    * Imagine my Log Scanner is an worker.
+    - **ENTRYPOINT** = Tells the worker what job they were hired to do.
+    - **CMD** = Provides default instructions on what to do.
+  
+    * For our applications:
+    - ENTRYPOINT IS TO RUN THE LOG SCANNER.
+    - ARGUMENTS IS TO TELL WHICH DIRECTORY TO SCAN AND TO SEARCH FOR LOG LEVELS.
+
+    * Our new Docker design:
+    1. ENTRYPONT: (python scanner.py) - The application that always runs +
+    2. Arguments supplied at runtime `/logs` `WARNING` What directory and log level to scan to
+    3. Final excutable command: `python scanner.py /logs WARNING`
+
+  2. *Review yesterday's Dockerfile.*
+    * SSH into my EC2 instance and navigate to my Log Scanner repository:
+     **cd ~/log-scanner-capstone**
+
+    * Verify if im in the correct directory and check if the file `scanner.py` and directory `/logs` is there:
+     **pwd && ls -la**
+
+    * Open the Dockerfile:
+      **nano Dockerfile**
+      - Im too Lazy to copy whats inside of the file so go to the December 14.
+      - Anyway what is the problem?
+      - Our command is hardcoded to scan `logs` for `ERROR`
+      - We want to choose different arguments so we dont have to change the Dockerfile everytime.  
+
+  3. *Replace CMD with ENTRYPOINT.*
+    * Change the Dockerfile to: 
+     **FROM python:3.12-slim**
+     **WORKDIR /app**
+     **COPY scanner.py .**
+     **ENTRYPOINT ["python", "scanner.py"]**
+
+    * Why?
+      - The python application is now an fixed ENTRYPOINT. We'll supply the directory and log level when launching the container.
+      - **Important distinction: With an exec-form ENTRYPOINT, arguments supplied after the image name are appended to ENTRYPOINT. They replace any default CMD arguments if a CMD instruction is also present.**
+
+  4. *Rebuild the image.*
+    * Whenever we modify the Dockefile, we need to rebuild the image to include the new configuration.
+     **sudo docker build -t log-scanner .**
+
+    * Check the changes:
+     **sudo docker images**
+     -  I should see `log-scanner` listed. 
+
+  5. *Run Log Scanner with custom arguments.*
+    * Run it using `WARNING`:
+     **sudo docker run --rm -v "$PWD/logs:/logs" log-scanner /logs WARNING**
+     - Lets break it down:
+     `docker run` |	Create and start a container
+     `--rm` |	Remove it after execution
+     `-v "$PWD/logs:/logs"` |	Mount your EC2 logs directory into /logs
+     `log-scanner` |	Use your custom image
+     `/logs` |	Directory argument passed to Python
+     `WARNING` |  Log level argument passed to Python
+
+    * The final command executed the container is:
+     **python scanner.py /logs WARNING**
+
+    * Now let's try another log level:
+     **sudo docker run --rm -v "$PWD/logs:/logs" log-scanner /logs ERROR**
+     - Notice something?
+     - We didnt modify the Dockerfile.
+     - We simply passed different arguments when starting the container.  
+
+  6. *CMD vs ENTRYPOINT — when do we use each?*
+   * `Feature` | *CMD* |	**ENTRYPOINT**
+     `Main purpose` |	*Default command or arguments* |	**Main executable or command**
+     `Can runtime arguments replace it?` |	*Yes* |	**Not in the same way**
+     `Common use` |	*Default behavior* |	**Fixed application behavior**
+
+   * **Pro tip: You can also combine both:**
+     **ENTRYPOINT ["python", "scanner.py"]**
+     **CMD ["logs", "ERROR"]**
+     - Now the image has default arguments. Running the image without extra arguments uses `logs ERROR`, while supplying new runtime arguments replaces those defaults.
+     - This command is very common in Dockerfiles.
+
+  7. *Cloud engineering connection.*
+   * Imagine an organization has a Dockerized monitoring tool.
+
+   * It needs to scan different application logs depending on the environment.
+
+   * Instead of building separate images for every log level, the organization can use one image and pass different arguments when launching it.
+
+   * For example: 
+     **docker run log-scanner /logs ERROR** or **docker run log-scanner /logs WARNING**
+     - This makes the container reusable.
+     - The same principle appears in deployment tools, background workers, scheduled jobs, and CI/CD pipelines.
+
+## December 16   
