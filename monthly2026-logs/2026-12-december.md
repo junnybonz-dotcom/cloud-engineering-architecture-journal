@@ -800,4 +800,156 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 
   * But today, you learned the underlying concept first. That's important.
 
-## December 13  
+## December 13 (Rest Day)
+
+# Week 2: Recipe Cards Dockerfiles)
+
+## December 14 (First Dockerfile)
+
+**Mission 7 -  My First Dockerfile**
+
+ 1. *Understand the Analogy.*
+   * Imagine I'm cooking an meal.
+
+     - A recipe tells me:
+       1. What ingredients to start with.
+       2. When to prepare everything.
+       3. Whats files ingredients to add.
+       4. What to do when the preparation is complete.
+    
+   * Last week I use this:
+    **sudo docker run --rm -v "$PWD:/work" -w /work python:3.12-slim python scanner.py -p ERROR logs**
+    - We told docker to run the environment command 
+
+    - Today we are putting instructions in the Dockerfile so we can reuse them. 
+ 
+ 2. *Navigate to your Log Scanner repository.*
+   * SSH into my EC2 instance.
+
+   * Navigate to my Log-Scanner-Capstone:
+    **cd ~/log-scanner-capstone**
+
+   * Verify it:
+    **pwd** and **ls -la**
+    - Check if the directory **logs/** and the file **scanner.py** is there.
+
+   * Check if both are actually there:
+    **test -f scanner.py && echo "File Found!"**
+    **test -d logs && echo "Directory Found!"**
+    - If both Displays It exists.
+    
+ 3. *Create your first Dockerfile.*
+   * Inside my Log Scanner repository root, create a file name EXACTLY:
+    **Dockerfile**
+    - NO `.txt` or `.py`
+
+   * Run:
+    **nano Dockerfile**
+    
+   * Put this inside:
+    **FROM python:3.12-slim**
+    **WORKDIR /app**
+    **COPY scanner.py .**
+    **CMD ["python", "scanner.py", "logs", "ERROR"]**
+
+   * Line-by-line breakdown:
+    1. `FROM`
+    - This tells the Docker which base image to start from.
+    - Think of it Im choosing the kitchen before cooking.
+    - I'm starting with an environment where python 3.12 from.
+
+    2. `WORKDIR`
+    - This sets the working directory inside the image `/app`
+    - This `/app` as an application worksplace
+    - Docker creates a directory
+
+    3. `COPY`
+    - This copies the `scanner.py` from my build context into the working directory inside the image `/app`
+    - Because we set `WORKDIR /app` the destination is: `app/scanner.py`
+
+    4. `CMD`
+    - The default command prompt when someone start a container from the image.
+    - In our case docker execute: `python scanner.py logs ERROR`
+    - The JSON-array is called `exec form`. It passes the excutable arguments directly instead of running inside of a shell
+      
+ 4. *Build your Docker image.*
+   * Run:
+    **docker build -t log-scanner .**
+    - Lets break it down:
+    1. `docker build` - Build an image inside of a docker file
+    2. `-t` - Assign a tag/name
+    3. `log-scanner` - Our image name
+    4. `.` - Use the current directory as the build context
+
+   * **Whats an build context?**
+   - Its the sets of files Docker can access when building the image
+
+   * Once successful check:
+    **docker images**
+    - Look for:
+     REPOSITORY      TAG       IMAGE ID
+     log-scanner     latest    ... 
+     - Congratulations we have made our first custom docker image 
+
+ 5. *Run your custom image*
+   * Now execute:
+    **docker run --rm -v "$PWD/logs:/app/logs" log-scanner**
+
+   * Notice how its shorter?
+   That's because the Dockerfile already defines:
+    - The Python environment.
+    - The working directory.
+    - The scanner script.
+    - The default command.
+   We only need to provide the logs directory at runtime. 
+   *Today's application architecture:*
+   `Dockerfile`
+   Instructions for creating the image
+   `log-scanner image`
+   Python + scanner.py + default command
+   `Running container`
+   Reads mounted logs and executes the scanner
+
+   * The logs directory isn't copied into the image. It's mounted when the container starts.
+
+   * This means you can change your log files on EC2 without rebuilding the image.
+
+ 6. *Troubleshooting corner.*
+   * Here are common issues you might encounter.
+   Error	Possible cause
+   Dockerfile: no such file	You're building from the wrong directory or named the file incorrectly
+   COPY failed	Docker cannot find scanner.py in the build context
+   scanner.py not found	The image or command points to the wrong location
+   logs not found	Your host directory or mount destination is incorrect
+   permission denied	Docker socket or file permissions need investigation
+   On an EC2 terminal, if Docker reports permission denied, retry the Docker command with sudo.
+
+   For example:
+   sudo docker build -t log-scanner .
+
+
+   And:
+   sudo docker run --rm -v "$PWD/logs:/app/logs" log-scanner
+
+
+   Don't randomly modify permissions. Read the error first.
+
+ 7. *Cloud engineering connection.*
+   * Why are Dockerfiles important?
+
+   * Imagine your company has a Python application that must run on multiple cloud servers.
+
+   * Without a Dockerfile, engineers might manually specify the environment and startup command every time.
+
+   * With a Dockerfile, they can build a reusable image and deploy containers based on that image.
+
+   * This is useful for:
+    - Reproducible deployments: Build the application environment consistently.
+    - CI/CD: Automatically build images whenever code changes.
+    - Team collaboration: Share build instructions with other developers.
+    - Cloud infrastructure: Deploy the same application image across compatible environments.
+   - Eventually, your CI/CD pipeline will be able to build log-scanner automatically after you push changes to GitHub.
+
+   * That's one of the reasons we're learning Dockerfiles before GitHub Actions.
+
+## December 15    
