@@ -1006,7 +1006,7 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 
   5. *Run Log Scanner with custom arguments.*
     * Run it using `WARNING`:
-     **sudo docker run --rm -v "$PWD/logs:/logs" log-scanner /logs WARNING**
+     **sudo docker run --rm -v "$PWD/logs:/app/logs" log-scanner /logs WARNING**
      - Lets break it down:
      `docker run` |	Create and start a container
      `--rm` |	Remove it after execution
@@ -1019,7 +1019,7 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
      **python scanner.py /logs WARNING**
 
     * Now let's try another log level:
-     **sudo docker run --rm -v "$PWD/logs:/logs" log-scanner /logs ERROR**
+     **sudo docker run --rm -v "$PWD/logs:/app/logs" log-scanner /logs ERROR**
      - Notice something?
      - We didnt modify the Dockerfile.
      - We simply passed different arguments when starting the container.  
@@ -1048,4 +1048,189 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
      - This makes the container reusable.
      - The same principle appears in deployment tools, background workers, scheduled jobs, and CI/CD pipelines.
 
-## December 16   
+## December 16 (Break It On Purpose)
+
+**Mission 9 - Break it on purpose**
+
+ 1. *Understand the analogy.*
+   * Imagine you're following a cooking recipe.
+
+   * I accidentally:
+     - Write the wrong ingredient name.
+     - Forget to bring an ingredient.
+     - Remove an instruction telling you where to prepare everything.
+
+   * This recipe might fail and might produce an unexpected result.
+
+   * Dockerfiles work similarly. Each instruction depends on the files and the environments available during the build.   
+
+   * Our trouble shooting process:
+     1. `Symptom` - What error or unexpected behavior occured?
+     2. `Cause` - Which instruction or configuration caused it?
+     3. `Fix` - What change resolves the problem?
+
+ 2. *Prepare your project.*
+   * SSH into my EC2 Log Scanner:
+     **cd ~/log-scanner-capstone**
+
+   * Verify:
+     **pwd** and **ls -la**
+
+   * Check if the files existed:
+     **test -f Dockerfile && echo "Dockerfile found!"**
+     **test -f scanner.py && echo "Scanner file found!**
+     **test -d logs && echo "Log directory found!**
+
+   * Before changing anything make an back up:
+     **cp Dockerfile /tmp/Dockerfile.dec16.backup**  
+     - This gives us an recovery copy    
+
+ **EXPERIMENT 1 - TYPO IN COPY**
+  3. *Introduce the mistake.*
+     * Open the Dockerfile:
+       **nano Dockerfile**
+       - Change:
+       **COPY scanner.py .** 
+       - Into:
+       **COPY scaner.py .**
+       - The `n` is missing.
+
+     * Save the build:
+       **sudo docker build -t log-scanner-test .**
+
+     * What should happend?
+       - Docker should report that it cannot find the source file:
+       - `failed to calculate checksum:`
+         `"/scaner.py": not found`
+
+     * Diagnose the error:
+       1. `Symptom` - Docker cannot find `scanner.py`
+       2. `Cause` - The Dockerfile references a filename that doesn't exist in the build context.
+       3. `Fix` - Restore the correct filename.
+
+     * Fix it again:
+       **COPY scanner.py .**
+
+     * **Lesson: The source argument of COPY must refer to an actual available file in the build context.**
+
+ **EXPERIMENT 2 - RENAME THE PYTHON SCRIPT**
+  4. *Introduce another mistake.*
+     * Now we'll temporarily rename the script, First check:
+       **ls -l scanner.py**
+       - Rename it:
+         **mv scanner.py scanner.py.day16-temp**
+       - Now try building:
+         **sudo docker build -t log-scanner-test .**
+
+     * What should happend?
+       - Docker still expects:
+         **scanner.py**
+       - But the actual filename is now:
+         **scanner.py.day16-temp**
+       - The `COPY scanner.py .` instruction cannot find its source.         
+
+     * Diagnose of the error: 
+       1. `Symptom` - Docker cannot find `scanner.py`. 
+       2. `Cause` - We renamed the source file but Dockerfile still references the original name.
+       3. `Fix` - Restore the filename.
+         **mv scanner.py.day16-temp scanner.py**
+         - Verify: 
+           **ls -l scanner.py**
+
+     * **Lesson: We didn't modify the code of the script we temporarly modify the filename.**    
+
+ **EXPERIMENT 3 - REMOVE WORKDIR**
+  5. *Introduce a configuration change.*
+     * Now let's investigate something slightly different.
+       - Open:
+         **nano Dockfile**
+       - Remove:
+         **WORKDIR /app**
+
+     * Build a seperate test image:
+       **docker build -t log-scanner-no-workdir .**
+       - Here is something intresting:
+
+     * Removing WORKDIR may not actually cause the application to fail.
+       - Why?
+       
+       - Because Docker has a default working directory when no `WORKDIR` is specified. For a base image without its own configured working directory, this defaults to /.
+
+       - The `COPY scanner.py .` instruction uses that working directory, and `python scanner.py` also executes relative to it.
+
+       - So the script may still work!     
+
+     * Inspect what happened
+       - Run:
+         **docker run --rm --entrypoint sh log-scanner-no-workdir -c 'pwd && ls -l scanner.py'**
+       - This overrides the entrypoint temporarily so we can inspect the container.
+
+       - Look at:
+         - **pwd**: Where are we inside the container?
+         - **ls -l scanner.py**: Is the script there?
+       - You may see the script located in `/` instead of `/app`.
+
+       - The important discovery is that `WORKDIR` isn't mandatory, but it establishes a predictable application directory.  
+       
+     * Restore the Dockerfile
+      - Bring back the original version:
+        **cp /tmp/Dockerfile.dec16.backup Dockerfile**
+        - Check it:
+        **cat Dockerfile**
+
+     **Lesson: Not every removed instruction produces an error. Sometimes it causes a configuration change that works today but makes the application less predictable.**
+
+     * That's why engineers inspect behavior rather than assuming every mistake produces a failure.   
+
+ 6. *Rebuild and verify your original application.*
+   * Now that we've restored the Dockerfile and script, rebuild the proper image:
+     **docker build -t log-scanner .**
+
+   * Run it: 
+     **docker run --rm -v "$PWD/logs:/logs" log-scanner /logs WARNING**
+     - Check that the image works as expected.
+
+   * Then try:
+     **docker run --rm -v "$PWD/logs:/logs" log-scanner /logs ERROR**
+     - You should be back to the flexible Log Scanner configuration from yesterday.        
+
+ 7. *Linux sidebar — Docker daemon logs.*
+   * Today your roadmap also introduces:
+     **sudo journalctl -u docker -n 50**
+     Let's understand it.
+     `Part` |	Meaning
+     `sudo` |	Run with administrative privileges
+     `journalctl` |	Read systemd journal logs
+     `-u docker` |	Filter for the Docker service
+     `-n 50` |	Show the latest 50 entries
+
+   * A useful variation:
+     **sudo journalctl -u docker -n 50 --no-pager**
+     - This displays the output without opening an interactive pager.
+     **Important distinction:**
+     `Command` |	What it investigates
+     `docker logs web` |	Output from a particular container
+     `journalctl -u docker` |	Logs from the Docker daemon service
+     - The Docker daemon manages Docker operations on your host machine.
+
+     - If Docker itself is failing to start or manage containers, daemon logs can be valuable.  
+
+ 8. *Cloud engineering connection.*  
+   * Imagine your company's CI/CD pipeline automatically builds Docker images after developers push code.
+
+   * A Dockerfile has a typo:
+     **COPY scaner.py .**
+
+   * The build fails.
+
+   * Instead of deploying a broken image, the pipeline stops and reports the failure.
+
+   * An engineer then investigates:
+     1. Read the build output.
+     2. Identify the failed instruction.
+     3. Check the source filename and build context.
+     4. Fix the Dockerfile.
+     5. Rebuild and verify.
+     - That's exactly the troubleshooting process we're practicing today.
+
+ ## December 17 
