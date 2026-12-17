@@ -1233,4 +1233,146 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
      5. Rebuild and verify.
      - That's exactly the troubleshooting process we're practicing today.
 
- ## December 17 
+## December 17 (Weather Logger Dockerfile)
+  
+**Mission 10 - Weather Logger Dockerfile**
+ 1. *Understand the analogy.*
+   * Imagine im moving to a new apartment.
+
+   * I bring my application, but it needs certain things to function: furniture, appliances and other supplies.
+
+   * For a python application, those supplies are the `dependencies`
+
+   * For example: 
+     - My Weather Logger is an application
+     - Python is the runtime environment
+     - `requests` is a dependency used to make HTTP requests.
+     - `requirements.txt` is the shopping list of dependencies.
+     - The Dockerfile tells Docker how to prepare everything.
+
+   * Today's build process:
+     1. requirements.txt(`requests`) - Dependency list
+     2. Dockerfile - Installs dependencies and copies application files
+     3. weather-logger image - Python + requests + Weather Logger source code  
+
+ 2. *Locate your Weather Logger repository.*
+   * SSH into my EC2 instance and navigate into my Weather Logger repository:
+     **cd ~/weather-logger-capstone**
+
+   * Verify the location:
+     **pwd && ls -la**
+
+   * Find my application entrypoint:
+     **test -f main.py && echo "hello there"**
+
+   * We also want to check if its exists:
+     **ls -l requirements.txt**
+
+ 3. *Create requirements.txt*
+   * Open the requirements file:
+     **nano requirements.txt**
+     - Making sure it contains `requests`
+
+   * What does requirements.txt do?
+     - It tells Python's package installer which external packages the application needs.
+     - Instead of manually installing packages individually, we can use:
+       **pip install -r requirements.txt**
+       - The `-r` means read the requirements from a file.      
+       - We'll have Docker execute this command during the image build.
+
+ 4. *Create the Weather Logger Dockerfile.*
+   * Create a file named:
+     **Dockerfile**
+     - Run:
+       **nano Dockerfile**
+
+   * Put this inside:
+     **FROM python:3.12-slim**
+     **WORKDIR /app**
+     **COPY requirements.txt .**
+     **RUN pip install --no-cache-dir -r requirements.txt**
+     **COPY . .**
+     **CMD ["python", "main.py"]**
+
+   * Lets understand every instruction:
+     1. Line 1 - **FROM python:3.12-slim**
+       - Starts with the Python 3.12 slim image.
+       - We already studied this with Log Scanner.
+     2. Line 2 - **WORKDIR /app**
+       - Sets the application's working directory inside the image.
+       - Our files will be placed in `/app`.    
+     3. Line 3 - **COPY requirements.txt .**
+       - Copies only the dependency list into `/app`.
+       - This happens before copying your application source code.  
+       - Why? We'll explore the reason tomorrow when we study Docker's layer cache.
+     4. Line 4 - **RUN pip install --no-cache-dir -r requierments.txt**
+       - This installs the dependencies while Docker builds the image.
+       - Lets break it down:
+       `Part` |	Meaning
+       `RUN` |	Executes a command during image building
+       `pip install` |	Installs Python packages
+       `--no-cache-dir` |	Avoids retaining pip's package download cache
+       `-r`	Reads dependencies from a requirements file
+       - After this instruction, the image has the requests package installed.  
+     5. Line 5 - **COPY . .**
+       - Copies the remaining project files from your build context into /app.
+       Host repository             Container image
+
+       main.py          ────────>  /app/main.py
+       requirements.txt ────────>  /app/requirements.txt  
+       * **Security note: COPY . . includes files in the build context unless they're excluded. Check whether your repository contains .env files, API credentials, or other private configuration. Never bake secrets into an image. If you have an .env file, create a .dockerignore containing .env before building; we'll expand that file tomorrow.**
+     6. Line 6 - **CMD ["python", "main.py"]**  
+       - It executes: 
+         **python main.py**
+         - This is the application's startup command.
+
+ 5. *Build the Weather Logger image.*
+   * Run this from the directory containing your Dockerfile:
+     **sudo docker build -t weather-logger .**
+
+   * Lets break it down:
+     `Part` |	Meaning
+     `docker build` |	Builds an image
+     `-t` |	Assigns a name/tag
+     `weather-logger` |	Our image name
+     `.` |	Current directory is the build context  
+
+   * Docker should process these instructions:
+     1. Pull or use the Python base image.
+     2. Set `/app` as the working directory.
+     3. Copy `requirements.txt`.
+     4. Install `requests`.
+     5. Copy the application files.
+     6. Configure the startup command.  
+
+   * Now verify it:
+     **sudo docker images**
+
+ 6. *Common troubleshooting.*
+   * `Error` |	Likely explanation
+     `requirements.txt not found` |	Wrong directory or missing file in build context
+     `Could not find a requirements file` |	Incorrect filename or COPY destination
+     `No matching distribution found` |	Package/version or Python compatibility issue
+     `COPY failed` |	Source files unavailable in build context
+     `main.py not found` |	Entry-point file is missing or named differently
+
+   * One additional detail: `pip install` downloads packages from a package index, so the EC2 instance needs working network access during the build.
+
+ 7. *Cloud engineering connection.*
+   * Imagine a company has a Python application that needs several external libraries.
+
+   * Without a dependency manifest, another engineer might have to guess which packages to install.
+
+   * With `requirements.txt` and a Dockerfile, the application environment can be built consistently.
+ 
+   * This becomes useful in:
+     - **CI/CD:** Automated pipelines can build the same environment.
+     - **Deployment:** The application dependencies are packaged into an image.
+     - **Team collaboration:** Other engineers can reproduce the environment.
+     - **Cloud infrastructure:** The image can be deployed to compatible container platforms.
+
+   * And notice something important: Log Scanner and Weather Logger are two separate applications, but both can use the same Python base image.
+
+   * That's reusable infrastructure thinking.
+
+## December 18 ()  
