@@ -808,7 +808,6 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 ## December 14 (First Dockerfile)
 
 **Mission 7 -  My First Dockerfile**
-
  1. *Understand the Analogy.*
    * Imagine I'm cooking an meal.
 
@@ -956,7 +955,6 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 ## December 15 (CMD vs ENTRYPOINT)
 
 **Mission 8 - CMD vs ENTRYPOINT**
- 
   1. *Understand the analogy.*
     * Imagine my Log Scanner is an worker.
     - **ENTRYPOINT** = Tells the worker what job they were hired to do.
@@ -1051,7 +1049,6 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 ## December 16 (Break It On Purpose)
 
 **Mission 9 - Break it on purpose**
-
  1. *Understand the analogy.*
    * Imagine you're following a cooking recipe.
 
@@ -1375,4 +1372,217 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 
    * That's reusable infrastructure thinking.
 
-## December 18 ()  
+## December 18 (The Layer Cache)
+
+**Mission 11 — Understand the Docker layer cache.**
+ 1. *The analogy: preparing a recipe.*
+   * Imagine im making the same meal everyday.
+
+   * I already have:
+     - The kitchen ready.
+     - The ingredients prepared.
+     - The equipment arranged.
+
+   * Would you redo all those steps just because you changed the seasoning?
+     - Of course not bruh
+
+   * Docker works similarly. Each Dockerfile instruction creates or contributes to a build layer. When Docker detects that an instruction and its relevant inputs haven't changed, it can reuse the previous result.
+
+   * Your Weather Logger build layers
+     1. **FROM python:3.12-slim**
+      Base Python environment
+
+     2. **WORKDIR /app**
+      Application directory
+
+     3. **COPY requirements.txt .**
+      Copy dependencies list
+
+     4. **RUN pip install ...**
+      Install dependencies
+
+     5. **COPY . .**
+      Copy application source files
+
+     6. **CMD ...**
+      Default startup command
+
+   * Docker can reuse eligible previous build results when their inputs haven't changed.     
+
+   * This feature is called **layer caching.**
+
+ 2. *Prepare your Weather Logger repository.*
+   * Navigate to Weather Logger repository in my SSH EC2 instance:
+     **cd ~/weather-logger-capstone**
+
+   * Check the files:
+     **pwd && ls -la**
+
+   * Make sure it exists:
+     **test -f Dockerfile && echo "Dockerfile found!"**
+     **test -f main.py && echo "main.py found!"**
+     **test -f requirements.txt && echo "requirements.txt found!"**
+
+   * Your Dockerfile should currently look like this:
+     **FROM python:3.12-slim**
+     **WORKDIR /app**
+     **COPY requirements.txt .**
+     **RUN pip install --no-cache-dir -r requirements.txt**
+     **COPY . .**
+     **CMD ["python", "main.py"]**
+
+   * Why does the order matter?
+     - We copy and install dependencies before copying the rest of the application. This means changing application code won't necessarily force Docker to reinstall every dependency.     
+
+ 3. *Build a baseline image.*
+   * Before experimenting, let's establish a baseline.
+     **docker build --progress=plain -t weather-logger .**
+     - The `--progress=plain` option makes the build output easier to inspect.
+     - Read the output and notice which instructions execute and which say CACHED.
+     - Since you built this image yesterday, Docker may reuse several layers already.
+     - This is our starting point.
+
+ 4. *Experiment A — Change one line of application code.*
+   * We want to change the source code without changing the application's behavior.
+
+   * First, make temporary backups:
+     **cp main.py /tmp/main.py.dec18.backup**
+     **cp requirements.txt /tmp/requirements.txt.dec18.backup**
+
+   * Now append a harmless Python comment to `main.py`: 
+     **printf '\n# Docker cache experiment\n' >> main.py**
+     - A comment doesn't change how the application operates.
+
+   * Now rebuild:
+     **docker build --progress=plain -t weather-logger .**
+
+   * What should you observe?
+   - The general expected behavior:
+     **Dockerfile instruction** |	**Expected result**
+     `FROM` |	Reused where possible
+     `WORKDIR` |	CACHED
+     `COPY requirements.txt .` |	CACHED
+     `RUN pip install ...` |	CACHED
+     `COPY . .` |	Rebuilt
+     `CMD` |	May be reused depending on builder output
+
+   * Your `main.py` changed, but `requirements.txt` didn't.
+
+   * Docker could therefore reuse the dependency installation layer.
+
+   * Only the application-copy step needed to be rebuilt because its input changed.
+
+   * **That's the layer cache saving work!**
+
+ 5. *Experiment B — Change requirements.txt* 
+   * Now let's change the dependency file instead.
+
+   * We'll add a harmless comment, not a new package.
+    - Run:
+     **printf '\n# Cache experiment: dependency file changed\n' >> requirements.txt**
+    - Now rebuild:
+     **docker build --progress=plain -t weather-logger .**
+
+   * What should you observe?
+     **Dockerfile instruction** |	**Expected result**
+     `FROM` |	Reused where possible
+     `WORKDIR` |	CACHED
+     `COPY requirements.txt .` |	Rebuilt
+     `RUN pip install ...` |	Re-executed
+     `COPY . .` |	Rebuilt  
+
+   * Why?
+    - Because the dependency file changed.
+    - Docker can no longer reuse the previous `COPY requirements.txt` result. That means the following dependency installation instruction must run again.   
+    - Even though we added only a comment, Docker sees a changed file. The package installer simply ignores the comment.
+    - **Important:** The final `COPY . .` can also be invalidated because it copies the changed requirements file as part of the project directory.
+    - This is exactly why we place `COPY requirements.txt .` before `COPY . .`.
+
+   * **Compare the two experiments**
+     **Experiment A — Changed main.py**
+     `Dependency installation reused`
+     Docker can reuse the requirements and pip installation layers.
+
+     **Experiment B — Changed requirements.txt**
+     `Dependency installation reruns`
+     Docker must rebuild the dependency-related layers. 
+
+     - That's the main lesson of today.
+
+ 6. *Restore the original files.*
+   * We used temporary comments, so let's remove them.
+     **cp /tmp/main.py.dec18.backup main.py**
+     **cp /tmp/requirements.txt.dec18.backup requirements.txt**
+
+   * Verify the changes are gone:
+     **git diff -- main.py requirements.txt**
+     - Ideally, there should be no output for those two files if they were originally clean.
+
+   * Now rebuild once more:
+     **docker build --progress=plain -t weather-logger .**
+     - This returns the image to the original source-file contents.    
+
+ 7. *Create .dockerignore*
+   * Now we're learning how to control what Docker receives as its build context.
+     -  Remember:
+       **COPY . .**
+       - This copies files from the build context into the image.
+       - But we don't necessarily want every file in the repository included.
+       - For example:
+         - `.git` contains Git history and repository metadata.
+         - `__pycache__` contains Python bytecode cache files.
+         - `*.db` matches database files.
+         - `.env` may contain sensitive environment configuration.
+
+   * Let's create a file named:
+     **.dockerignore**
+     - Run:
+       **nano .dockerignore**
+     - Add:
+       `.git`
+       `__pycache__/`
+       `*.db`
+       `.env`
+     - Verify:
+       **cat .dockerignore**
+
+   * What does each entry do?
+     **Pattern** |	**Excludes**
+     `.git` |	Git repository metadata
+     `__pycache__/` |	Python bytecode cache directories
+     `*.db` |	Database files ending in .db
+     `.env` |	The .env configuration file       
+
+   * Your Weather Logger uses SQLite, so excluding `*.db` means existing database files won't be copied into the image through the build context.  
+
+   * That's useful when database data should be managed separately from the image. Your application can still create a database at runtime if its code and permissions allow it.
+
+   * Likewise, `.env` should not be baked into the image. Sensitive configuration should be supplied separately at runtime.
+
+   * **Why is this important?**
+     - Imagine your repository contains 500 MB of unnecessary files.
+     - Sending all those files as build context wastes time and resources.
+     - `.dockerignore` helps keep the build context smaller and avoids accidentally including files that shouldn't be packaged.
+
+ 8. *Build with .dockerignore*
+   * Let's build again:
+     **docker build --progress=plain -t weather-logger .**
+     
+   * Docker now applies the `.dockerignore` rules when preparing the build context. 
+   
+   * One thing to understand: adding `.dockerignore` does not guarantee every layer will be rebuilt. It depends on which files are actually included and whether the inputs to a particular layer changed.
+
+ 9. *Cloud engineering connection.*
+   * Imagine your company has a CI/CD pipeline building a Python application every time someone pushes code.
+
+   * Without effective caching, every build might repeatedly download and install the same dependencies.
+
+   * With a properly ordered Dockerfile:
+     - Code-only changes can reuse the dependency installation layer.
+     - Dependency changes trigger the relevant installation step again.
+     - `.dockerignore` reduces unnecessary build context files.
+   * That means faster builds, less wasted work, and cleaner image construction.
+
+   * This is especially valuable when pipelines build and test images frequently.
+
+## December 19 () 
