@@ -800,7 +800,26 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 
   * But today, you learned the underlying concept first. That's important.
 
-## December 13 (Rest Day)
+## December 13 (Week 1: BOXES THAT RUN EVERYWHERE SUMMARY)
+
+ * Week 1 is almost complete!
+   **Boxes that run anywhere**
+   1. `December 7` — **First containers**
+    `Completed lesson`
+   Launch Nginx and understand images vs. containers.
+   2. `December 8` — **Look inside**
+   Inspect logs, files, operating-system information, and ports.
+   3. `December 9` — **Stop, remove, repeat**
+   Understand container lifecycle and temporary Python containers.
+   4. `December 10` — **Ports vs. security groups**
+   Understand Docker networking and AWS inbound traffic controls.
+   5. `December 11` — **Clean up and document**
+   Inspect Docker storage, clean stopped containers, and document work.
+   6. `December 12` — **Run your own script**
+   Execute Log Scanner through Docker without a Dockerfile.
+   `Today's mission`
+   7. `December 13` — **Rest**
+   No roadmap tasks. Enjoy your Sunday.
 
 # Week 2: Recipe Cards Dockerfiles
 *Analogy: a Dockerfile is a recipe card. Each line is a step, and Docker remembers finished steps so rebuilds are fast (the layer cache).*
@@ -1585,4 +1604,174 @@ User Datagram Protocol is an fast connection for delivery if the packet is lost 
 
    * This is especially valuable when pipelines build and test images frequently.
 
-## December 19 () 
+## December 19 (Run It and Tidy Up)
+
+**Mission 12 — Run it and tidy up**
+ 1. *Understand the analogy.*
+   * Imagine you've built a machine in a factory.
+
+   * Building the machine doesn't prove it works. You need to turn it on, give it the necessary inputs, and check its output.
+
+   * That's what we're doing today.
+     - `Dockerfile` = machine assembly instructions.
+     - `Docker image` = assembled machine.
+     - `Container` = machine running.
+     - `Application output` = proof that the machine is doing its job.
+
+   * **Today's workflow**
+     1. **Weather Logger Dockerfile**
+     Python + requests + application code
+                     |
+                     v 
+     2. **weather-logger image**
+     Built application environment
+                     |
+                     v
+     3. **Running container**
+     `Runtime test`
+     Execute main.py and inspect its output
+
+  2. *Run Weather Logger.*
+    * SSH into your EC2 instance and Navigate to your Weather Logger repository:
+     **cd ~/weather-logger-capstone**
+
+    * Check your files:
+     **pwd && ls -la**
+     - Make sure you have:
+       `Dockerfile`
+       `main.py`
+       `requirements.txt`
+       `.dockerignore`
+
+    * Check your image:
+     **sudo docker images weather-logger**  
+     - If it isn't there, rebuild:
+       **sudo docker build -t weather-logger .**
+
+    * Now the moment we've been waiting for.
+     - Run:
+       **sudo docker run --rm weather-logger**
+
+    * **What happens?**
+     - Docker:
+       1. Creates a container from your `weather-logger` image.
+       2. Starts Python.
+       3. Executes `main.py`.
+       4. Displays the application's output in your terminal.
+       5. Removes the container when it exits because of `--rm`.
+       - Look at the output.
+
+       - Your Weather Logger might display API responses, weather information, validation messages, or database-related activity depending on its implementation.
+
+    * **Verify the exit status:**
+     - Immediately after the container finishes, run:
+       **echo $?**
+       - Expected:
+         **0**
+         - An exit status of `0` usually indicates successful execution. A nonzero status means something needs investigating.      
+       - `Milestone` You've now run your own Weather Logger application through a custom Docker image.  
+
+    * **Important: SQLite persistence**
+     - Your Weather Logger uses SQLite, so here's something important.
+       - When you run:
+         **sudo docker run --rm weather-logger**
+         - Any database file created inside the container's writable filesystem disappears when the container is removed.
+
+         - The image itself remains.
+
+     - To preserve database data, you would eventually mount a persistent directory or use a Docker volume. First, identify the database path in your project:
+       **grep -RInE 'sqlite3.connect|DATABASE_PATH|DB_PATH|\.db' --include='*.py' .**
+       - Don't guess the mount path. We need to know where your application actually stores its database before configuring persistence.   
+
+  3. *Optional challenge — Create a non-root user.*
+   * Now we're getting into container security.
+
+   * **Why does this matter?**
+     - Imagine an application running inside a container.
+     - By default, many containers run their processes as the root user.
+     - Running as root can give an application more privileges than it needs.
+     - A better practice is to run applications with a dedicated, unprivileged user whenever possible.
+     - Think of it like this:
+       - Root user = administrator.
+       - App user = regular application account.
+     - Our application doesn't normally need administrator privileges just to run Python.
+
+   * **Step A — Modify the Dockerfile**
+     - Open:
+       **nano Dockerfile**
+       - Change it to:
+         **FROM python:3.12-slim**
+         **WORKDIR /app**
+         **COPY requirements.txt .**
+         **RUN pip install --no-cache-dir -r requirements.txt**
+         **COPY . .**
+         **RUN useradd -m app && chown -R app:app /app**
+         **USER app**
+         **CMD ["python", "main.py"]**  
+
+   * **Step B — Understand the new instructions**
+     - `Create a user:`
+       **RUN useradd -m app**
+       - Creates a regular user called `app`, with a home directory.   
+     - `Change ownership:`  
+       **chown -R app:app /app**
+       - Changes ownership of the application directory and its contents to the `app` user and group.  
+       - This matters because your Weather Logger might need to create or update a SQLite database inside `/app`.
+     - `Switch users:`
+       **USER app**
+       - Tells Docker to execute subsequent instructions and the container's default process as the app user.
+
+   * **Step C — Rebuild**
+     **docker build -t weather-logger .**
+
+   * **Step D — Run it again**
+     **docker run --rm weather-logger**
+     - Check whether the application still works.
+
+   * You can also verify the user:
+     **docker run --rm --entrypoint id weather-logger**
+     - The output should identify the `app` user rather than root.  
+
+   * `Security milestone` You've now practiced running a Python application without using root inside the container.            
+
+   * **Permission troubleshooting: If SQLite reports a permission error, inspect the actual database directory and its ownership. Don't solve it by blindly giving everyone write access. If the useradd command isn't available in the base image, show me the build error rather than changing the image randomly.** 
+
+  4. *Why this matters in cloud engineering.*   
+   * Imagine a company hires you to maintain a Python application running on an EC2 instance.
+
+   * You need to ensure:
+     - The application runs correctly inside its container.
+     - Dependencies are available.
+     - The application doesn't unnecessarily run as root.
+     - Database files aren't lost when containers are replaced.
+     - Other engineers know how to build and run the image.
+   - These are practical deployment concerns.
+
+   * You're moving from knowing Docker commands to thinking about how applications actually operate in infrastructure.
+
+## December 20 (Week 2: RECIPE CARDS DOCKERFILE SUMMARY)
+
+ * Week 2 — Progress review
+   **Recipe cards: Dockerfiles*
+  1. `December 14` — **First Dockerfile**
+   
+   Built the Log Scanner image.
+  2. `December 15` — **CMD vs ENTRYPOINT**
+   
+   Made Log Scanner accept runtime arguments.
+  3. `December 16` — **Troubleshooting**
+   
+   Practiced diagnosing Dockerfile errors.
+  4. `December 17` — **Weather Logger Dockerfile**
+   
+   Added dependency installation with requirements.txt.
+  5. `December 18` — **Layer cache**
+   
+   Investigated cache reuse and .dockerignore.
+  6. `December 19` — **Run and tidy up**
+   
+   Tested Weather Logger, documented both projects, and explored non-root execution.
+   Today's mission
+  7. `December 20` — **Rest**
+   
+   No roadmap work. Enjoy Sunday.
